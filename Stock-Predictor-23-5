@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock-Predictor-23-5</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    .card { background: #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    .badge { background: #22c55e; color: #052e16; padding: 3px 8px; border-radius: 6px; font-weight: bold; font-size: 0.8rem; }
+    input, button { padding: 10px; border-radius: 6px; border: none; margin-top: 8px; width: 100%; box-sizing: border-box; }
+    input { background: #334155; color: #fff; }
+    button { background: #3b82f6; color: #fff; font-weight: bold; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Stock-Predictor-23-5 <span class="badge" id="session">23/5 ACTIVE</span></h1>
+    <p style="font-size:0.85rem;color:#94a3b8;">Local browser storage active. Your portfolio stays on your phone.</p>
+    <input id="apiKey" type="password" placeholder="Optional: Paste Market API Key (Saved Locally)" />
+    <button onclick="saveKey()">Save API Key Locally</button>
+  </div>
+
+  <div class="card">
+    <h1>100-Share Wheel & Watchlist</h1>
+    <input id="ticker" placeholder="Ticker (e.g., NVDA, NXPI, FTEC)" />
+    <input id="shares" type="number" placeholder="Shares Owned (e.g., 100)" />
+    <button onclick="addPosition()">Add / Update Position</button>
+    <table>
+      <thead><tr><th>Ticker</th><th>Shares</th><th>Wheel Ready</th><th>Signal</th></tr></thead>
+      <tbody id="portfolioBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const defaultData = [
+      { ticker: "NVDA", shares: 50, signal: "ACCUMULATE (50 to Wheel)" },
+      { ticker: "NXPI", shares: 100, signal: "WHEEL READY (Sell OTM Call)" },
+      { ticker: "FTEC", shares: 400, signal: "WHEEL READY (4 Contracts)" }
+    ];
+
+    function loadData() {
+      const savedKey = localStorage.getItem("sp235_key");
+      if (savedKey) document.getElementById("apiKey").value = savedKey;
+      const items = JSON.parse(localStorage.getItem("sp235_portfolio")) || defaultData;
+      const tbody = document.getElementById("portfolioBody");
+      tbody.innerHTML = "";
+      items.forEach(item => {
+        const ready = item.shares >= 100 ? "YES (" + Math.floor(item.shares / 100) + "x)" : "NO (" + (100 - item.shares) + " short)";
+        tbody.innerHTML += `<tr><td><b>${item.ticker}</b></td><td>${item.shares}</td><td>${ready}</td><td>${item.signal}</td></tr>`;
+      });
+    }
+
+    function saveKey() {
+      localStorage.setItem("sp235_key", document.getElementById("apiKey").value);
+      alert("API Key saved locally on this device.");
+    }
+
+    function addPosition() {
+      const ticker = document.getElementById("ticker").value.toUpperCase().trim();
+      const shares = parseInt(document.getElementById("shares").value) || 0;
+      if (!ticker) return;
+      let items = JSON.parse(localStorage.getItem("sp235_portfolio")) || defaultData;
+      const idx = items.findIndex(i => i.ticker === ticker);
+      const signal = shares >= 100 ? "WHEEL READY" : "WATCH / BUILD";
+      if (idx > -1) items[idx] = { ticker, shares, signal };
+      else items.push({ ticker, shares, signal });
+      localStorage.setItem("sp235_portfolio", JSON.stringify(items));
+      document.getElementById("ticker").value = "";
+      document.getElementById("shares").value = "";
+      loadData();
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
