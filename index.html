@@ -2,79 +2,989 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stock-Predictor-23-5</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>23/5 Geopolitical &amp; Wheel Probability Engine</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    .card { background: #1e293b; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
-    h1 { font-size: 1.25rem; margin: 0 0 8px; }
-    .badge { background: #22c55e; color: #052e16; padding: 3px 8px; border-radius: 6px; font-weight: bold; font-size: 0.8rem; }
-    input, button { padding: 10px; border-radius: 6px; border: none; margin-top: 8px; width: 100%; box-sizing: border-box; }
-    input { background: #334155; color: #fff; }
-    button { background: #3b82f6; color: #fff; font-weight: bold; cursor: pointer; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.9rem; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #334155; }
+    :root {
+      --bg: #0b0f14;
+      --card: #151b23;
+      --subcard: #0e1319;
+      --border: #2a333f;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --yellow: #d29922;
+      --red: #f85149;
+      --purple: #bc8cff;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 14px; position: sticky; top: 0; z-index: 100;
+    }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand { font-weight: 800; font-size: 1rem; color: var(--accent); letter-spacing: 0.2px; }
+    .session-pill {
+      font-size: 0.72rem; padding: 4px 10px; border-radius: 999px;
+      background: #1c2430; border: 1px solid var(--border); font-weight: 700;
+    }
+    .mode-bar { display: flex; gap: 6px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+    button {
+      background: #21262d; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 11px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; font-weight: 600;
+    }
+    button.active { background: var(--accent); color: #0b0f14; border-color: var(--accent); }
+    button.primary { background: var(--green); color: #0b0f14; border-color: var(--green); }
+    button.danger { background: transparent; color: var(--red); border-color: var(--red); padding: 4px 8px; font-size: 0.74rem; }
+    nav.tabs {
+      display: flex; overflow-x: auto; background: var(--card);
+      border-bottom: 1px solid var(--border); padding: 0 6px;
+    }
+    nav.tabs button {
+      border: none; background: transparent; border-bottom: 2px solid transparent;
+      border-radius: 0; padding: 11px 12px; white-space: nowrap; color: var(--muted); font-size: 0.82rem;
+    }
+    nav.tabs button.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .container { padding: 12px; max-width: 860px; margin: 0 auto; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+    .ticker { font-size: 1.15rem; font-weight: 800; }
+    .tag { font-size: 0.7rem; padding: 2px 8px; border-radius: 4px; background: #21262d; color: var(--muted); font-weight: 600; }
+    .signal-badge { font-size: 0.76rem; font-weight: 700; padding: 4px 8px; border-radius: 6px; }
+    .sig-buy { background: rgba(63, 185, 80, 0.16); color: var(--green); }
+    .sig-hold { background: rgba(210, 153, 34, 0.16); color: var(--yellow); }
+    .sig-warn { background: rgba(248, 81, 73, 0.16); color: var(--red); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.84rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    @media (min-width: 600px) { .grid-4 { grid-template-columns: repeat(4, 1fr); } }
+    .stat-box { background: var(--subcard); padding: 8px; border-radius: 6px; border: 1px solid var(--border); }
+    .stat-label { color: var(--muted); font-size: 0.7rem; display: block; margin-bottom: 2px; }
+    .stat-val { font-weight: 700; font-size: 0.92rem; }
+    input, select {
+      width: 100%; padding: 8px 10px; margin-top: 4px; margin-bottom: 10px;
+      background: var(--subcard); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; font-size: 0.88rem;
+    }
+    label { font-size: 0.78rem; color: var(--muted); font-weight: 600; display: block; }
+    .hidden { display: none; }
+    .alert-box {
+      background: rgba(248, 81, 73, 0.12); border: 1px solid var(--red);
+      color: #ffa198; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; margin-top: 8px;
+    }
+    .warn-box {
+      background: rgba(210, 153, 34, 0.12); border: 1px solid var(--yellow);
+      color: #e3b341; padding: 8px 10px; border-radius: 6px; font-size: 0.8rem; margin-top: 8px;
+    }
+    .info-banner {
+      background: rgba(88, 166, 255, 0.1); border: 1px solid var(--accent);
+      color: var(--text); padding: 10px; border-radius: 8px; font-size: 0.8rem; margin-bottom: 12px;
+    }
+    canvas {
+      width: 100%; height: 220px; background: var(--subcard);
+      border: 1px solid var(--border); border-radius: 8px; display: block;
+    }
+    .prob-bar-bg { background: #21262d; height: 9px; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+    .prob-bar-fill { height: 100%; transition: width 0.3s; }
+    .check-row {
+      display: flex; align-items: center; gap: 10px; padding: 8px 0;
+      border-bottom: 1px solid var(--border); font-size: 0.85rem;
+    }
+    .check-row input[type="checkbox"] { width: 18px; height: 18px; margin: 0; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Stock-Predictor-23-5 <span class="badge" id="session">23/5 ACTIVE</span></h1>
-    <p style="font-size:0.85rem;color:#94a3b8;">Local browser storage active. Your portfolio stays on your phone.</p>
-    <input id="apiKey" type="password" placeholder="Optional: Paste Market API Key (Saved Locally)" />
-    <button onclick="saveKey()">Save API Key Locally</button>
+
+<header>
+  <div class="top-row">
+    <div class="brand">23/5 Geopolitical &amp; Wheel Engine</div>
+    <div id="sessionPill" class="session-pill">Syncing 23/5 Clock...</div>
+  </div>
+  <div class="mode-bar">
+    <button id="btnDemo" class="active" onclick="setMode('demo')">Demo Mode</button>
+    <button id="btnLocal" onclick="setMode('local')">My Portfolio (Private)</button>
+    <button style="margin-left:auto" onclick="switchTab('settings')">⚙️ Keys &amp; Free Tier</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="projection" onclick="switchTab('projection')">Charts &amp; 4-Scenario</button>
+  <button data-tab="wheel" onclick="switchTab('wheel')">100-Lot &amp; QCC Wheel</button>
+  <button data-tab="checklist" onclick="switchTab('checklist')">Pre-4PM Checklist</button>
+  <button data-tab="rules" onclick="switchTab('rules')">Weights &amp; Rules</button>
+  <button data-tab="ledger" onclick="switchTab('ledger')">P&amp;L &amp; Hedges</button>
+</nav>
+
+<div class="container">
+  <div id="modeNotice" class="info-banner">
+    <strong>Demo Mode Active:</strong> Testing with neutral placeholders. Switch to <strong>My Portfolio (Private)</strong> to analyze any stock with your own parameters—all personal data stays strictly in your browser.
   </div>
 
-  <div class="card">
-    <h1>100-Share Wheel & Watchlist</h1>
-    <input id="ticker" placeholder="Ticker (e.g., NVDA, NXPI, FTEC)" />
-    <input id="shares" type="number" placeholder="Shares Owned (e.g., 100)" />
-    <button onclick="addPosition()">Add / Update Position</button>
-    <table>
-      <thead><tr><th>Ticker</th><th>Shares</th><th>Wheel Ready</th><th>Signal</th></tr></thead>
-      <tbody id="portfolioBody"></tbody>
-    </table>
-  </div>
+  <!-- TAB 1: PROJECTION GRAPH & 4-SCENARIO ENGINE -->
+  <section id="tab-projection">
+    <div class="card">
+      <div class="card-header">
+        <strong>Multi-Day Probability Projection Cone</strong>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select id="chartTickerSelect" style="margin:0; padding:5px 8px; width:auto;" onchange="renderChart()"></select>
+          <select id="chartHorizonSelect" style="margin:0; padding:5px 8px; width:auto;" onchange="renderChart()">
+            <option value="5">5-Day Outlook</option>
+            <option value="10">10-Day Outlook</option>
+            <option value="14">14-Day Outlook</option>
+          </select>
+        </div>
+      </div>
+      <canvas id="projCanvas" width="800" height="230"></canvas>
+      <div id="chartLegend" style="font-size:0.76rem; color:var(--muted); margin-top:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;"></div>
+    </div>
 
-  <script>
-    const defaultData = [
-      { ticker: "NVDA", shares: 50, signal: "ACCUMULATE (50 to Wheel)" },
-      { ticker: "NXPI", shares: 100, signal: "WHEEL READY (Sell OTM Call)" },
-      { ticker: "FTEC", shares: 400, signal: "WHEEL READY (4 Contracts)" }
-    ];
+    <div class="card">
+      <div class="card-header"><strong>Analyze Any Ticker (Geopolitical, 23/5 Gap &amp; Catalyst Inputs)</strong></div>
+      <div class="grid-2">
+        <div>
+          <label>Ticker Symbol</label>
+          <input id="inTicker" placeholder="e.g. SPY" style="text-transform:uppercase" />
+        </div>
+        <div>
+          <label>Account Type</label>
+          <select id="inAccount">
+            <option value="IRA">Tax-Advantaged (IRA / Roth)</option>
+            <option value="TAXABLE">Individual Taxable (QCC Rules)</option>
+          </select>
+        </div>
+        <div>
+          <label>Current Price ($)</label>
+          <input id="inPrice" type="number" step="0.01" placeholder="0.00" />
+        </div>
+        <div>
+          <label>23/5 Overnight Gap (% vs 4PM Close)</label>
+          <input id="inGap" type="number" step="0.1" placeholder="e.g. -1.4 or 0.9" />
+        </div>
+        <div>
+          <label>Shares Owned</label>
+          <input id="inShares" type="number" step="1" placeholder="0" />
+        </div>
+        <div>
+          <label>Pullback from High (%)</label>
+          <input id="inPullback" type="number" step="0.1" placeholder="e.g. 6.0" />
+        </div>
+        <div>
+          <label>IV Rank (0–100)</label>
+          <input id="inIvr" type="number" min="0" max="100" placeholder="45" />
+        </div>
+        <div>
+          <label>Sector / Focus Tag</label>
+          <select id="inCategory">
+            <option value="Tech / AI Infrastructure">Tech / AI Infrastructure</option>
+            <option value="Affordable 100-Lot Sector">Affordable 100-Lot Sector</option>
+            <option value="Post-IPO (6–12 Mo Window)">Post-IPO (6–12 Mo Window)</option>
+            <option value="Institutional / Value">Institutional / Value</option>
+          </select>
+        </div>
+        <div>
+          <label>Geopolitical &amp; Macro Regime</label>
+          <select id="inGeo">
+            <option value="stable">Stable / Normal Trade Flow</option>
+            <option value="export_tariff">Export Controls / Tariff / Supply Chain Risk</option>
+            <option value="hearing_reg">Congressional / Regulatory Scrutiny</option>
+            <option value="tailwind">Policy Tailwind / Capex Surge</option>
+          </select>
+        </div>
+        <div>
+          <label>Corporate / SEC Catalyst</label>
+          <select id="inCatalyst">
+            <option value="neutral">Normal Operations</option>
+            <option value="clean_beat">Clean Filing / Positive Guidance</option>
+            <option value="earnings">Upcoming Earnings Binary Event</option>
+            <option value="filing_delay">Delayed 10-Q/10-K or Audit Extension</option>
+          </select>
+        </div>
+      </div>
+      <button class="primary" style="width:100%; margin-top:4px;" onclick="savePosition()">Run 4-Scenario Projection &amp; Save</button>
+    </div>
 
-    function loadData() {
-      const savedKey = localStorage.getItem("sp235_key");
-      if (savedKey) document.getElementById("apiKey").value = savedKey;
-      const items = JSON.parse(localStorage.getItem("sp235_portfolio")) || defaultData;
-      const tbody = document.getElementById("portfolioBody");
-      tbody.innerHTML = "";
-      items.forEach(item => {
-        const ready = item.shares >= 100 ? "YES (" + Math.floor(item.shares / 100) + "x)" : "NO (" + (100 - item.shares) + " short)";
-        tbody.innerHTML += `<tr><td><b>${item.ticker}</b></td><td>${item.shares}</td><td>${ready}</td><td>${item.signal}</td></tr>`;
-      });
+    <div id="probabilityList"></div>
+  </section>
+
+  <!-- TAB 2: 100-SHARE LOT & QCC WHEEL -->
+  <section id="tab-wheel" class="hidden">
+    <div class="card">
+      <div class="card-header"><strong>Add Option Contract (With Tax &amp; Liquidity Guardrails)</strong></div>
+      <div class="grid-2">
+        <div>
+          <label>Ticker</label>
+          <input id="optTicker" placeholder="e.g. AAPL" style="text-transform:uppercase" />
+        </div>
+        <div>
+          <label>Account Type</label>
+          <select id="optAccount">
+            <option value="IRA">IRA / Roth (Flexible DTE)</option>
+            <option value="TAXABLE">Taxable (Enforce QCC &gt;30 DTE)</option>
+          </select>
+        </div>
+        <div>
+          <label>Contract Type</label>
+          <select id="optType">
+            <option value="CC">Covered Call (Keep Shares Priority)</option>
+            <option value="CSP">Cash-Secured Put (Acquire 100-Lot)</option>
+            <option value="PUT_HEDGE">Protective Put Hedge</option>
+          </select>
+        </div>
+        <div>
+          <label>Strike Price ($)</label>
+          <input id="optStrike" type="number" step="0.5" placeholder="0.00" />
+        </div>
+        <div>
+          <label>Days to Expiration (DTE)</label>
+          <input id="optDte" type="number" step="1" placeholder="e.g. 14 or 35" />
+        </div>
+        <div>
+          <label>Premium ($/share)</label>
+          <input id="optPrem" type="number" step="0.01" placeholder="e.g. 1.50" />
+        </div>
+        <div>
+          <label>Option Chain Liquidity</label>
+          <select id="optLiquidity">
+            <option value="tight">Tight Spreads / High Open Interest</option>
+            <option value="wide">Wide Bid-Ask / Thin Volume</option>
+          </select>
+        </div>
+        <div>
+          <label>Share-Preservation Buffer (%)</label>
+          <input id="optBuffer" type="number" step="0.5" value="3.5" />
+        </div>
+      </div>
+      <button class="primary" style="width:100%" onclick="saveOption()">Save Option &amp; Check Guardrails</button>
+    </div>
+
+    <h4 style="margin:12px 4px 8px; color:var(--muted);">100-Share Block Builders &amp; Dry-Powder Tranches</h4>
+    <div id="blockProgressList"></div>
+
+    <h4 style="margin:16px 4px 8px; color:var(--muted);">Active Options, QCC Compliance &amp; Rollover Alerts</h4>
+    <div id="optionsList"></div>
+  </section>
+
+  <!-- TAB 3: PRE-4:00 PM ET EXECUTION CHECKLIST -->
+  <section id="tab-checklist" class="hidden">
+    <div class="card">
+      <div class="card-header">
+        <strong>Pre-4:00 PM ET Action Checklist</strong>
+        <span class="tag">Limit Orders &amp; BTC Targets</span>
+      </div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+        Prioritized execution steps before the 4:00 PM ET regular market close (where option liquidity is tightest).
+      </p>
+      <div id="autoChecklist"></div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <input id="customTaskInput" placeholder="Add custom pre-4:00 PM order note..." style="margin:0;" />
+        <button class="primary" onclick="addCustomTask()">Add</button>
+      </div>
+      <div id="customTaskList" style="margin-top:8px;"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: SCORING WEIGHTS & RULES -->
+  <section id="tab-rules" class="hidden">
+    <div class="card">
+      <div class="card-header"><strong>Probability Engine Factor Weights</strong></div>
+      <label>23/5 Night Gap &amp; Session Momentum: <span id="wMomVal">30</span>%</label>
+      <input id="wMom" type="range" min="10" max="60" value="30" oninput="updateWeights()" />
+
+      <label>Pullback Mean-Reversion &amp; IV Rank: <span id="wVolVal">25</span>%</label>
+      <input id="wVol" type="range" min="10" max="60" value="25" oninput="updateWeights()" />
+
+      <label>Geopolitical, Tariff &amp; Regulatory Risk: <span id="wGeoVal">25</span>%</label>
+      <input id="wGeo" type="range" min="10" max="60" value="25" oninput="updateWeights()" />
+
+      <label>Corporate Filings &amp; Earnings Catalysts: <span id="wCatVal">20</span>%</label>
+      <input id="wCat" type="range" min="10" max="60" value="20" oninput="updateWeights()" />
+
+      <button class="primary" style="width:100%" onclick="saveWeights()">Save Custom Engine Weights</button>
+    </div>
+  </section>
+
+  <!-- TAB 5: REALIZED LEDGER & HEDGES -->
+  <section id="tab-ledger" class="hidden">
+    <div class="card">
+      <div class="card-header"><strong>Log Realized P&amp;L / Buy-to-Close / Rollover</strong></div>
+      <div class="grid-2">
+        <div>
+          <label>Ticker</label>
+          <input id="ledTicker" placeholder="e.g. SPY" style="text-transform:uppercase" />
+        </div>
+        <div>
+          <label>Trade Type</label>
+          <select id="ledAction">
+            <option value="Buy-to-Close (Profit Lock)">Buy-to-Close (Profit Lock)</option>
+            <option value="Option Expired Worthless">Option Expired Worthless</option>
+            <option value="Rolled Up & Out (Net Credit)">Rolled Up &amp; Out (Net Credit)</option>
+            <option value="Rolled Defensive (Net Debit)">Rolled Defensive (Net Debit)</option>
+            <option value="Protective Put Hedge Cost">Protective Put Hedge Cost</option>
+          </select>
+        </div>
+        <div>
+          <label>Net Realized P&amp;L ($)</label>
+          <input id="ledPnl" type="number" step="0.01" placeholder="e.g. 120.00 or -45.00" />
+        </div>
+        <div>
+          <label>Execution Note</label>
+          <input id="ledNote" placeholder="e.g. Preserved 100 shares" />
+        </div>
+      </div>
+      <button class="primary" style="width:100%" onclick="saveLedger()">Record Entry</button>
+    </div>
+    <div class="card">
+      <div class="stat-box" style="margin-bottom:10px;">
+        <span class="stat-label">Cumulative Realized P&amp;L</span>
+        <span id="totalPnl" class="stat-val">$0.00</span>
+      </div>
+      <div id="ledgerList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 6: SETTINGS, GITHUB FREE-TIER METER & BACKUP -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <div class="card-header"><strong>GitHub Free-Tier Budget &amp; 23/5 Notification Cadence</strong></div>
+      <p style="font-size:0.8rem; color:var(--muted); margin-top:0;">
+        Running this app directly in your browser uses <strong>0 GitHub Actions minutes</strong>. If you attach background GitHub Actions checks later, keep total runs under <strong>2,000 Linux minutes/month</strong>:
+      </p>
+      <div class="grid-2">
+        <div class="stat-box">
+          <span class="stat-label">Current App Compute Usage</span>
+          <span class="stat-val" style="color:var(--green)">0 / 2,000 min (Free)</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Recommended 23/5 Cron Cap</span>
+          <span class="stat-val">~440 min/mo (22% of Free)</span>
+        </div>
+      </div>
+      <p style="font-size:0.76rem; color:var(--muted); margin-bottom:0;">
+        Optimal 23/5 check windows (Mon–Fri only, 0 weekend runs): <strong>9:05 PM ET</strong> (Night Open), <strong>4:05 AM ET</strong> (Pre-Market), <strong>9:35 AM ET</strong> (Regular Open), <strong>3:30 PM ET</strong> (Pre-Close Checklist), and <strong>4:15 PM ET</strong> (After-Hours).
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><strong>Optional Live Quote API Key (Stored Locally)</strong></div>
+      <label>Provider</label>
+      <select id="apiProvider">
+        <option value="manual">Manual Price Entry (Default)</option>
+        <option value="finnhub">Finnhub API</option>
+        <option value="alphavantage">Alpha Vantage API</option>
+      </select>
+      <label>Personal API Key</label>
+      <input id="apiKeyInput" type="password" placeholder="Stored only in browser localStorage..." />
+      <button class="primary" onclick="saveApiKey()">Save API Key Locally</button>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><strong>Private Data Backup &amp; Restore</strong></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="primary" onclick="exportBackup()">Download Backup (.json)</button>
+        <button onclick="document.getElementById('importFile').click()">Import Backup (.json)</button>
+        <input id="importFile" type="file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        <button class="danger" onclick="clearLocalData()">Wipe Local Data</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const DEMO_STATE = {
+    positions: [
+      { ticker: "SPY", account: "IRA", category: "Tech / AI Infrastructure", price: 588.20, gap: 0.4, shares: 100, pullback: 1.5, ivr: 34, geo: "stable", catalyst: "neutral" },
+      { ticker: "AAPL", account: "TAXABLE", category: "Tech / AI Infrastructure", price: 229.50, gap: -1.1, shares: 65, pullback: 4.8, ivr: 52, geo: "export_tariff", catalyst: "clean_beat" },
+      { ticker: "KO", account: "IRA", category: "Affordable 100-Lot Sector", price: 62.80, gap: 0.2, shares: 80, pullback: 2.9, ivr: 29, geo: "tailwind", catalyst: "neutral" }
+    ],
+    options: [
+      { ticker: "SPY", account: "IRA", type: "CC", strike: 596, dte: 12, prem: 2.35, liquidity: "tight", buffer: 3.5 },
+      { ticker: "KO", account: "IRA", type: "CSP", strike: 61, dte: 19, prem: 0.90, liquidity: "tight", buffer: 3.5 }
+    ],
+    ledger: [
+      { ticker: "SPY", action: "Buy-to-Close (Profit Lock)", pnl: 185.00, note: "Closed at 75% profit", date: "Sample" },
+      { ticker: "AAPL", action: "Rolled Up & Out (Net Credit)", pnl: 70.00, note: "Kept shares intact", date: "Sample" }
+    ],
+    customTasks: [],
+    weights: { mom: 30, vol: 25, geo: 25, cat: 20 }
+  };
+
+  let currentMode = "demo";
+  let appState = JSON.parse(JSON.stringify(DEMO_STATE));
+
+  // Exact 23/5 Exchange Clock (Sun 9:00 PM ET - Fri 8:00 PM ET, 8-9 PM ET daily maintenance)
+  function updateSessionClock() {
+    const now = new Date();
+    const et = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
+    const day = et.getDay(); // 0=Sun, 6=Sat
+    const mins = et.getHours() * 60 + et.getMinutes();
+    const pill = document.getElementById("sessionPill");
+
+    if (day === 6 || (day === 5 && mins >= 1200) || (day === 0 && mins < 1260)) {
+      pill.textContent = "Weekend Closed (Opens Sun 9:00 PM ET)";
+      pill.style.color = "#8b949e";
+    } else if (mins >= 1200 && mins < 1260) {
+      pill.textContent = "Daily Pause (8:00–9:00 PM ET Reset)";
+      pill.style.color = "#d29922";
+    } else if (mins >= 570 && mins < 960) {
+      pill.textContent = "Regular Hours (9:30 AM–4:00 PM ET)";
+      pill.style.color = "#3fb950";
+    } else if (mins >= 240 && mins < 570) {
+      pill.textContent = "Pre-Market (4:00–9:30 AM ET)";
+      pill.style.color = "#d29922";
+    } else if (mins >= 960 && mins < 1200) {
+      pill.textContent = "Post-Market (4:00–8:00 PM ET)";
+      pill.style.color = "#bc8cff";
+    } else {
+      pill.textContent = "23/5 Night Session (9:00 PM–4:00 AM ET)";
+      pill.style.color = "#58a6ff";
+    }
+  }
+
+  function loadLocalState() {
+    const raw = localStorage.getItem("sp235_v2_private");
+    if (raw) {
+      appState = JSON.parse(raw);
+    } else {
+      appState = { positions: [], options: [], ledger: [], customTasks: [], weights: { mom: 30, vol: 25, geo: 25, cat: 20 } };
+    }
+  }
+
+  function persistLocal() {
+    if (currentMode === "local") {
+      localStorage.setItem("sp235_v2_private", JSON.stringify(appState));
+    }
+  }
+
+  function setMode(mode) {
+    currentMode = mode;
+    document.getElementById("btnDemo").classList.toggle("active", mode === "demo");
+    document.getElementById("btnLocal").classList.toggle("active", mode === "local");
+    const notice = document.getElementById("modeNotice");
+    if (mode === "demo") {
+      appState = JSON.parse(JSON.stringify(DEMO_STATE));
+      notice.innerHTML = "<strong>Demo Mode Active:</strong> Testing with neutral placeholders. Switch to <strong>My Portfolio (Private)</strong> to analyze any stock with your own parameters—all personal data stays strictly in your browser.";
+    } else {
+      loadLocalState();
+      notice.innerHTML = "<strong>Private Portfolio Mode:</strong> Reading &amp; saving exclusively to your device's browser storage. Export a JSON backup in Settings anytime.";
+    }
+    syncWeightSliders();
+    renderAll();
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll("section").forEach(s => s.classList.add("hidden"));
+    document.getElementById("tab-" + tabName).classList.remove("hidden");
+    document.querySelectorAll("nav.tabs button").forEach(b => {
+      b.classList.toggle("active", b.dataset.tab === tabName);
+    });
+    if (tabName === "projection") renderChart();
+  }
+
+  function computeFourScenarios(pos) {
+    const w = appState.weights;
+    const totalW = (w.mom + w.vol + w.geo + w.cat) || 100;
+
+    // Component scores (0-100)
+    let momScore = Math.max(15, Math.min(92, 52 + pos.gap * 5));
+    let volScore = Math.max(15, Math.min(92, 50 + pos.pullback * 2.2 + (pos.ivr - 40) * 0.25));
+
+    let geoScore = 60;
+    if (pos.geo === "tailwind") geoScore = 80;
+    if (pos.geo === "hearing_reg") geoScore = 38;
+    if (pos.geo === "export_tariff") geoScore = 30;
+
+    let catScore = 58;
+    if (pos.catalyst === "clean_beat") catScore = 82;
+    if (pos.catalyst === "earnings") catScore = 46;
+    if (pos.catalyst === "filing_delay") catScore = 24;
+
+    const bullComposite = Math.round((momScore * w.mom + volScore * w.vol + geoScore * w.geo + catScore * w.cat) / totalW);
+
+    // 4-Scenario Distribution
+    let shockProb = 8;
+    if (pos.geo === "export_tariff") shockProb += 9;
+    if (pos.catalyst === "filing_delay") shockProb += 12;
+    if (pos.geo === "hearing_reg") shockProb += 6;
+    shockProb = Math.min(35, shockProb);
+
+    const remaining = 100 - shockProb;
+    const bullProb = Math.round(remaining * (bullComposite / 100) * 0.45);
+    const bearProb = Math.round(remaining * ((100 - bullComposite) / 100) * 0.55);
+    const baseProb = Math.max(15, 100 - shockProb - bullProb - bearProb);
+
+    // Overnight Gap Guidance
+    let gapNote = "Normal 23/5 session flow.";
+    if (Math.abs(pos.gap) >= 1.5) {
+      gapNote = pos.gap < 0
+        ? "Large 23/5 overnight drop—wait for 9:30–10:00 AM regular liquidity before selling puts/rolling."
+        : "Strong 23/5 overnight gap up—verify volume after 9:30 AM before writing calls.";
     }
 
-    function saveKey() {
-      localStorage.setItem("sp235_key", document.getElementById("apiKey").value);
-      alert("API Key saved locally on this device.");
+    // Action Signal
+    let signal = "Hold / Stage Dry Powder";
+    let sigClass = "sig-hold";
+    if (shockProb >= 22) {
+      signal = "Tail-Risk Alert: Hedge / Wait";
+      sigClass = "sig-warn";
+    } else if (bullProb + baseProb >= 68 && pos.shares >= 100 && pos.ivr >= 38) {
+      signal = pos.account === "TAXABLE" ? "Sell OTM QCC (>30 DTE)" : "Sell OTM Covered Call";
+      sigClass = "sig-buy";
+    } else if (bullProb + baseProb >= 65 && pos.shares < 100) {
+      signal = "Accumulate / Sell CSP";
+      sigClass = "sig-buy";
     }
 
-    function addPosition() {
-      const ticker = document.getElementById("ticker").value.toUpperCase().trim();
-      const shares = parseInt(document.getElementById("shares").value) || 0;
-      if (!ticker) return;
-      let items = JSON.parse(localStorage.getItem("sp235_portfolio")) || defaultData;
-      const idx = items.findIndex(i => i.ticker === ticker);
-      const signal = shares >= 100 ? "WHEEL READY" : "WATCH / BUILD";
-      if (idx > -1) items[idx] = { ticker, shares, signal };
-      else items.push({ ticker, shares, signal });
-      localStorage.setItem("sp235_portfolio", JSON.stringify(items));
-      document.getElementById("ticker").value = "";
-      document.getElementById("shares").value = "";
-      loadData();
+    return { bullComposite, baseProb, bullProb, bearProb, shockProb, signal, sigClass, gapNote };
+  }
+
+  function renderChart() {
+    const canvas = document.getElementById("projCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const ticker = document.getElementById("chartTickerSelect").value;
+    const days = parseInt(document.getElementById("chartHorizonSelect").value) || 5;
+    const pos = appState.positions.find(p => p.ticker === ticker);
+    const legend = document.getElementById("chartLegend");
+
+    if (!pos) {
+      ctx.fillStyle = "#8b949e";
+      ctx.font = "16px sans-serif";
+      ctx.fillText("Add a ticker below to generate a multi-day projection graph.", 40, 115);
+      legend.innerHTML = "";
+      return;
     }
 
-    loadData();
-  </script>
+    const sc = computeFourScenarios(pos);
+    const volDaily = Math.max(0.012, (pos.ivr / 100) * 0.032);
+    const driftDaily = ((sc.bullComposite - 50) / 50) * 0.006;
+
+    const bullPts = [pos.price];
+    const basePts = [pos.price];
+    const bearPts = [pos.price];
+    const shockPts = [pos.price];
+
+    for (let d = 1; d <= days; d++) {
+      const sqrtD = Math.sqrt(d);
+      basePts.push(pos.price * (1 + driftDaily * d));
+      bullPts.push(pos.price * (1 + driftDaily * d + volDaily * 1.35 * sqrtD));
+      bearPts.push(pos.price * (1 + driftDaily * d - volDaily * 1.25 * sqrtD));
+      shockPts.push(pos.price * (1 - volDaily * 2.3 * sqrtD));
+    }
+
+    // Check if an active option strike exists for this ticker
+    const activeOpt = appState.options.find(o => o.ticker === ticker);
+    const allVals = [...bullPts, ...shockPts];
+    if (activeOpt) allVals.push(activeOpt.strike);
+
+    const minVal = Math.min(...allVals) * 0.985;
+    const maxVal = Math.max(...allVals) * 1.015;
+    const padL = 58, padR = 20, padT = 20, padB = 28;
+    const plotW = width - padL - padR;
+    const plotH = height - padT - padB;
+
+    const xOf = d => padL + (d / days) * plotW;
+    const yOf = val => padT + plotH - ((val - minVal) / (maxVal - minVal || 1)) * plotH;
+
+    // Grid lines & Y-axis labels
+    ctx.strokeStyle = "#21262d";
+    ctx.lineWidth = 1;
+    ctx.fillStyle = "#8b949e";
+    ctx.font = "12px sans-serif";
+    for (let g = 0; g <= 4; g++) {
+      const val = minVal + (g / 4) * (maxVal - minVal);
+      const y = yOf(val);
+      ctx.beginPath();
+      ctx.moveTo(padL, y);
+      ctx.lineTo(width - padR, y);
+      ctx.stroke();
+      ctx.fillText("$" + val.toFixed(1), 6, y + 4);
+    }
+
+    // X-axis day ticks
+    for (let d = 0; d <= days; d++) {
+      const x = xOf(d);
+      ctx.fillText(d === 0 ? "Now" : "D+" + d, x - 12, height - 8);
+    }
+
+    // Shaded Bull-to-Bear Cone
+    ctx.fillStyle = "rgba(88, 166, 255, 0.12)";
+    ctx.beginPath();
+    bullPts.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)));
+    for (let i = days; i >= 0; i--) ctx.lineTo(xOf(i), yOf(bearPts[i]));
+    ctx.closePath();
+    ctx.fill();
+
+    function drawLine(pts, color, dashed = false) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash(dashed ? [6, 5] : []);
+      ctx.beginPath();
+      pts.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)));
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    drawLine(bullPts, "#3fb950");
+    drawLine(basePts, "#58a6ff");
+    drawLine(bearPts, "#d29922");
+    drawLine(shockPts, "#f85149", true);
+
+    // Overlay Option Strike Line if present
+    let strikeText = "";
+    if (activeOpt) {
+      const sy = yOf(activeOpt.strike);
+      ctx.strokeStyle = "#bc8cff";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padL, sy);
+      ctx.lineTo(width - padR, sy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#bc8cff";
+      ctx.fillText(`${activeOpt.type} $${activeOpt.strike}`, width - 115, sy - 5);
+      strikeText = `<span style="color:#bc8cff">--- Active ${activeOpt.type} Strike ($${activeOpt.strike})</span>`;
+    }
+
+    legend.innerHTML = `
+      <span style="color:#3fb950">● Bull (${sc.bullProb}%): $${bullPts[days].toFixed(2)}</span>
+      <span style="color:#58a6ff">● Base (${sc.baseProb}%): $${basePts[days].toFixed(2)}</span>
+      <span style="color:#d29922">● Pullback (${sc.bearProb}%): $${bearPts[days].toFixed(2)}</span>
+      <span style="color:#f85149">-- Shock (${sc.shockProb}%): $${shockPts[days].toFixed(2)}</span>
+      ${strikeText}
+    `;
+  }
+
+  function savePosition() {
+    const ticker = document.getElementById("inTicker").value.trim().toUpperCase();
+    const price = parseFloat(document.getElementById("inPrice").value);
+    if (!ticker || isNaN(price)) return alert("Enter a valid ticker and price.");
+
+    const item = {
+      ticker,
+      account: document.getElementById("inAccount").value,
+      category: document.getElementById("inCategory").value,
+      price,
+      gap: parseFloat(document.getElementById("inGap").value) || 0,
+      shares: parseInt(document.getElementById("inShares").value) || 0,
+      pullback: parseFloat(document.getElementById("inPullback").value) || 0,
+      ivr: parseInt(document.getElementById("inIvr").value) || 45,
+      geo: document.getElementById("inGeo").value,
+      catalyst: document.getElementById("inCatalyst").value
+    };
+
+    const idx = appState.positions.findIndex(p => p.ticker === ticker);
+    if (idx >= 0) appState.positions[idx] = item;
+    else appState.positions.push(item);
+
+    persistLocal();
+    renderAll();
+    document.getElementById("chartTickerSelect").value = ticker;
+    renderChart();
+  }
+
+  function deletePosition(ticker) {
+    appState.positions = appState.positions.filter(p => p.ticker !== ticker);
+    persistLocal();
+    renderAll();
+  }
+
+  function saveOption() {
+    const ticker = document.getElementById("optTicker").value.trim().toUpperCase();
+    const strike = parseFloat(document.getElementById("optStrike").value);
+    if (!ticker || isNaN(strike)) return alert("Enter ticker and strike price.");
+
+    appState.options.push({
+      ticker,
+      account: document.getElementById("optAccount").value,
+      type: document.getElementById("optType").value,
+      strike,
+      dte: parseInt(document.getElementById("optDte").value) || 14,
+      prem: parseFloat(document.getElementById("optPrem").value) || 0,
+      liquidity: document.getElementById("optLiquidity").value,
+      buffer: parseFloat(document.getElementById("optBuffer").value) || 3.5
+    });
+    persistLocal();
+    renderAll();
+  }
+
+  function deleteOption(idx) {
+    appState.options.splice(idx, 1);
+    persistLocal();
+    renderAll();
+  }
+
+  function saveLedger() {
+    const ticker = document.getElementById("ledTicker").value.trim().toUpperCase();
+    const pnl = parseFloat(document.getElementById("ledPnl").value);
+    if (!ticker || isNaN(pnl)) return alert("Enter ticker and net P&L.");
+
+    appState.ledger.unshift({
+      ticker,
+      action: document.getElementById("ledAction").value,
+      pnl,
+      note: document.getElementById("ledNote").value.trim(),
+      date: new Date().toLocaleDateString()
+    });
+    persistLocal();
+    renderAll();
+  }
+
+  function addCustomTask() {
+    const txt = document.getElementById("customTaskInput").value.trim();
+    if (!txt) return;
+    if (!appState.customTasks) appState.customTasks = [];
+    appState.customTasks.push({ text: txt, done: false });
+    document.getElementById("customTaskInput").value = "";
+    persistLocal();
+    renderAll();
+  }
+
+  function toggleCustomTask(i) {
+    appState.customTasks[i].done = !appState.customTasks[i].done;
+    persistLocal();
+    renderAll();
+  }
+
+  function updateWeights() {
+    document.getElementById("wMomVal").textContent = document.getElementById("wMom").value;
+    document.getElementById("wVolVal").textContent = document.getElementById("wVol").value;
+    document.getElementById("wGeoVal").textContent = document.getElementById("wGeo").value;
+    document.getElementById("wCatVal").textContent = document.getElementById("wCat").value;
+  }
+
+  function syncWeightSliders() {
+    const w = appState.weights;
+    document.getElementById("wMom").value = w.mom;
+    document.getElementById("wVol").value = w.vol;
+    document.getElementById("wGeo").value = w.geo;
+    document.getElementById("wCat").value = w.cat;
+    updateWeights();
+  }
+
+  function saveWeights() {
+    appState.weights = {
+      mom: parseInt(document.getElementById("wMom").value),
+      vol: parseInt(document.getElementById("wVol").value),
+      geo: parseInt(document.getElementById("wGeo").value),
+      cat: parseInt(document.getElementById("wCat").value)
+    };
+    persistLocal();
+    renderAll();
+    alert("Scoring engine weights saved.");
+  }
+
+  function renderAll() {
+    // Populate chart selector
+    const sel = document.getElementById("chartTickerSelect");
+    const prevSel = sel.value;
+    sel.innerHTML = appState.positions.map(p => `<option value="${p.ticker}">${p.ticker} ($${p.price.toFixed(2)})</option>`).join("");
+    if (prevSel && appState.positions.some(p => p.ticker === prevSel)) sel.value = prevSel;
+
+    // 1. 4-Scenario Cards
+    const probList = document.getElementById("probabilityList");
+    probList.innerHTML = appState.positions.length === 0
+      ? `<div class="card" style="color:var(--muted)">No tickers added yet. Enter any stock above to generate its 4-Scenario Probability Matrix and chart.</div>`
+      : "";
+
+    appState.positions.forEach(pos => {
+      const sc = computeFourScenarios(pos);
+      probList.innerHTML += `
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <span class="ticker">${pos.ticker}</span>
+              <span class="tag">${pos.account}</span>
+              <span class="tag">${pos.category}</span>
+            </div>
+            <span class="signal-badge ${sc.sigClass}">${sc.signal}</span>
+          </div>
+          <div style="font-size:0.8rem; color:var(--muted); margin-bottom:6px;">
+            Price: <strong style="color:var(--text)">$${pos.price.toFixed(2)}</strong> | 23/5 Gap: <strong>${pos.gap >= 0 ? "+" : ""}${pos.gap}%</strong> | Shares: <strong>${pos.shares}</strong> | IVR: <strong>${pos.ivr}</strong>
+          </div>
+          <div class="grid-4">
+            <div class="stat-box"><span class="stat-label">Base Case</span><span class="stat-val" style="color:var(--accent)">${sc.baseProb}%</span></div>
+            <div class="stat-box"><span class="stat-label">Bull Breakout</span><span class="stat-val" style="color:var(--green)">${sc.bullProb}%</span></div>
+            <div class="stat-box"><span class="stat-label">Pullback / Delay</span><span class="stat-val" style="color:var(--yellow)">${sc.bearProb}%</span></div>
+            <div class="stat-box"><span class="stat-label">Macro / Geo Shock</span><span class="stat-val" style="color:var(--red)">${sc.shockProb}%</span></div>
+          </div>
+          <div style="font-size:0.78rem; color:var(--muted); margin-top:8px;">
+            <strong>23/5 Session Note:</strong> ${sc.gapNote}
+          </div>
+          <div style="text-align:right; margin-top:8px;">
+            <button onclick="document.getElementById('chartTickerSelect').value='${pos.ticker}'; renderChart(); window.scrollTo({top:0,behavior:'smooth'});">View on Chart</button>
+            <button class="danger" onclick="deletePosition('${pos.ticker}')">Remove</button>
+          </div>
+        </div>
+      `;
+    });
+
+    // 2. 100-Share Block Builders
+    const blockList = document.getElementById("blockProgressList");
+    blockList.innerHTML = "";
+    appState.positions.forEach(pos => {
+      const mod = pos.shares % 100;
+      const lots = Math.floor(pos.shares / 100);
+      const needed = mod === 0 && pos.shares > 0 ? 0 : 100 - mod;
+      const pct = needed === 0 ? 100 : mod;
+      const estCost = (needed * pos.price).toFixed(2);
+      blockList.innerHTML += `
+        <div class="card">
+          <div class="card-header">
+            <strong>${pos.ticker} — ${lots} Active 100-Lot(s)</strong>
+            <span class="tag">${needed === 0 ? "Covered Call Ready" : needed + " sh needed ($" + estCost + ")"}</span>
+          </div>
+          <div class="prob-bar-bg">
+            <div class="prob-bar-fill" style="width:${pct}%; background:var(--accent);"></div>
+          </div>
+        </div>
+      `;
+    });
+
+    // 3. Active Options & Guardrails
+    const optList = document.getElementById("optionsList");
+    optList.innerHTML = appState.options.length === 0
+      ? `<div class="card" style="color:var(--muted)">No active option contracts logged.</div>`
+      : "";
+    const autoChecklist = document.getElementById("autoChecklist");
+    autoChecklist.innerHTML = "";
+
+    appState.options.forEach((opt, i) => {
+      const pos = appState.positions.find(p => p.ticker === opt.ticker);
+      let warnings = "";
+
+      // IRC 1092 Taxable QCC Check
+      if (opt.account === "TAXABLE" && opt.type === "CC") {
+        if (opt.dte <= 30) {
+          warnings += `<div class="alert-box">⚠️ <strong>Taxable QCC Violation Risk:</strong> ${opt.ticker} Covered Call has ${opt.dte} DTE. Taxable Qualified Covered Calls require <strong>&gt; 30 DTE</strong> and OTM strike to avoid suspending holding periods.</div>`;
+        }
+        if (pos && opt.strike <= pos.price) {
+          warnings += `<div class="alert-box">⚠️ <strong>In-The-Money Taxable Call:</strong> Strike ($${opt.strike}) is not OTM vs $${pos.price.toFixed(2)}.</div>`;
+        }
+      }
+
+      // Liquidity Check
+      if (opt.liquidity === "wide") {
+        warnings += `<div class="warn-box">⚠️ <strong>Thin Option Liquidity:</strong> Wide bid/ask spreads flagged on ${opt.ticker}. Use strict limit orders only and avoid market orders.</div>`;
+      }
+
+      // Share-Preservation Buffer Alert
+      if (pos && opt.type === "CC") {
+        const distPct = ((opt.strike - pos.price) / pos.price) * 100;
+        if (distPct <= opt.buffer) {
+          warnings += `<div class="alert-box">🛡️ <strong>Share-Preservation Alert:</strong> ${opt.ticker} ($${pos.price.toFixed(2)}) is within ${distPct.toFixed(1)}% of your $${opt.strike} strike. Evaluate rolling up/out before 4:00 PM ET.</div>`;
+          autoChecklist.innerHTML += `<div class="check-row"><input type="checkbox" /><span><strong>Roll/Defend ${opt.ticker} $${opt.strike} CC:</strong> Price within ${distPct.toFixed(1)}% buffer—check net credit rollover before 4:00 PM ET.</span></div>`;
+        }
+      }
+
+      // Auto Buy-to-Close Limit Order Reminder
+      const btcTarget = (opt.prem * 0.30).toFixed(2);
+      autoChecklist.innerHTML += `<div class="check-row"><input type="checkbox" /><span><strong>BTC Limit Check (${opt.ticker} $${opt.strike} ${opt.type}):</strong> Set GTC Buy-to-Close limit around <strong>$${btcTarget}</strong> (70% profit capture).</span></div>`;
+
+      optList.innerHTML += `
+        <div class="card">
+          <div class="card-header">
+            <strong>${opt.ticker} — ${opt.type} @ $${opt.strike} (${opt.account})</strong>
+            <span class="tag">${opt.dte} DTE</span>
+          </div>
+          <div style="font-size:0.82rem; color:var(--muted);">
+            Premium: <strong style="color:var(--green)">$${opt.prem.toFixed(2)}</strong> ($${(opt.prem * 100).toFixed(0)}/contract) | Target BTC (70% profit): <strong>$${btcTarget}</strong>
+          </div>
+          ${warnings}
+          <div style="text-align:right; margin-top:8px;">
+            <button class="danger" onclick="deleteOption(${i})">Close / Remove</button>
+          </div>
+        </div>
+      `;
+    });
+
+    if (!autoChecklist.innerHTML) {
+      autoChecklist.innerHTML = `<div style="font-size:0.82rem; color:var(--muted); padding:6px 0;">No urgent option rollovers triggered. Add contracts in the Wheel tab to generate automatic BTC &amp; defense tasks.</div>`;
+    }
+
+    // Custom tasks
+    const customList = document.getElementById("customTaskList");
+    customList.innerHTML = "";
+    (appState.customTasks || []).forEach((t, idx) => {
+      customList.innerHTML += `
+        <div class="check-row">
+          <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleCustomTask(${idx})" />
+          <span style="${t.done ? "text-decoration:line-through; color:var(--muted);" : ""}">${t.text}</span>
+        </div>
+      `;
+    });
+
+    // 4. Realized Ledger
+    const ledList = document.getElementById("ledgerList");
+    ledList.innerHTML = "";
+    let total = 0;
+    appState.ledger.forEach(entry => {
+      total += entry.pnl;
+      const color = entry.pnl >= 0 ? "var(--green)" : "var(--red)";
+      ledList.innerHTML += `
+        <div style="border-bottom:1px solid var(--border); padding:8px 0; display:flex; justify-content:space-between; font-size:0.84rem;">
+          <div><strong>${entry.ticker}</strong> — ${entry.action}<br><span style="color:var(--muted); font-size:0.74rem;">${entry.date} ${entry.note ? "• " + entry.note : ""}</span></div>
+          <strong style="color:${color}">${entry.pnl >= 0 ? "+" : ""}$${entry.pnl.toFixed(2)}</strong>
+        </div>
+      `;
+    });
+    const totEl = document.getElementById("totalPnl");
+    totEl.textContent = `${total >= 0 ? "+" : ""}$${total.toFixed(2)}`;
+    totEl.style.color = total >= 0 ? "var(--green)" : "var(--red)";
+
+    renderChart();
+  }
+
+  function saveApiKey() {
+    localStorage.setItem("sp235_api_provider", document.getElementById("apiProvider").value);
+    localStorage.setItem("sp235_api_key", document.getElementById("apiKeyInput").value.trim());
+    alert("API key saved privately in this browser.");
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "23-5-wheel-predictor-backup.json";
+    a.click();
+  }
+
+  function importBackup(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        appState = JSON.parse(e.target.result);
+        setMode("local");
+        persistLocal();
+        alert("Private backup imported.");
+      } catch {
+        alert("Invalid JSON backup file.");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearLocalData() {
+    if (confirm("Wipe all private portfolio data saved in this browser?")) {
+      localStorage.removeItem("sp235_v2_private");
+      if (currentMode === "local") setMode("local");
+    }
+  }
+
+  updateSessionClock();
+  setInterval(updateSessionClock, 30000);
+  renderAll();
+</script>
 </body>
 </html>
