@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>23/5 Terminal — Live Candlestick &amp; Wheel Engine</title>
+  <title>23/5 Terminal — Native Candlestick &amp; Wheel Engine</title>
   <style>
     :root {
-      --bg: #0a0d12;
-      --panel: #121720;
-      --sub: #181f2b;
-      --border: #252e3d;
-      --text: #eef2f8;
+      --bg: #090c10;
+      --panel: #11161f;
+      --sub: #171e29;
+      --border: #242e3d;
+      --text: #eef3fa;
       --muted: #8492a6;
       --blue: #2f81f7;
       --green: #00c805;
@@ -21,14 +21,13 @@
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
 
-    /* Webull-Style Sticky Top Header */
     header {
       background: var(--panel); border-bottom: 1px solid var(--border);
       padding: 10px 14px; position: sticky; top: 0; z-index: 200;
     }
     .hdr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .brand { font-weight: 800; font-size: 0.98rem; color: var(--text); display: flex; align-items: center; gap: 6px; }
-    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; box-shadow: 0 0 8px var(--green); }
+    .brand { font-weight: 800; font-size: 0.96rem; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); display: inline-block; }
     .status-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
     .pill {
       font-size: 0.7rem; padding: 3px 8px; border-radius: 4px;
@@ -42,7 +41,6 @@
     button.buy-btn { background: var(--green); color: #051405; border-color: var(--green); }
     button.danger { background: transparent; color: var(--red); border-color: var(--red); padding: 4px 8px; font-size: 0.72rem; }
 
-    /* Navigation Bar */
     nav.tabs {
       display: flex; overflow-x: auto; background: var(--panel);
       border-bottom: 1px solid var(--border); padding: 0 6px;
@@ -60,16 +58,19 @@
     }
     .card-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
 
-    /* Portfolio KPI Strip */
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
     .kpi-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
-    .kpi-lbl { font-size: 0.68rem; color: var(--muted); display: block; text-transform: uppercase; letter-spacing: 0.4px; }
-    .kpi-val { font-size: 0.98rem; font-weight: 800; margin-top: 2px; display: block; }
+    .kpi-lbl { font-size: 0.66rem; color: var(--muted); display: block; text-transform: uppercase; }
+    .kpi-val { font-size: 0.94rem; font-weight: 800; margin-top: 2px; display: block; }
 
-    /* Watchlist Terminal Rows */
+    canvas {
+      width: 100%; height: 255px; background: #0c1017;
+      border: 1px solid var(--border); border-radius: 8px; display: block;
+    }
+
     .watch-row {
       background: var(--panel); border: 1px solid var(--border); border-radius: 9px;
-      padding: 11px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s;
+      padding: 11px 12px; margin-bottom: 8px; cursor: pointer;
     }
     .watch-row.selected { border-color: var(--blue); background: #141c28; }
     .row-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -81,13 +82,11 @@
     .up { background: rgba(0, 200, 5, 0.16); color: var(--green); }
     .dn { background: rgba(255, 80, 0, 0.16); color: var(--red); }
 
-    /* Day Range Bar */
     .range-wrap { margin: 8px 0 6px; }
     .range-labels { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); margin-bottom: 3px; }
     .range-track { height: 5px; background: var(--sub); border-radius: 4px; position: relative; }
     .range-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); position: absolute; top: -2px; transform: translateX(-50%); }
 
-    /* Decision & 4-Scenario Strip */
     .row-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 6px; flex-wrap: wrap; }
     .sig-pill { font-size: 0.72rem; font-weight: 800; padding: 4px 8px; border-radius: 5px; }
     .sig-buy { background: rgba(0, 200, 5, 0.18); color: var(--green); }
@@ -122,29 +121,30 @@
       border-bottom: 1px solid var(--border); font-size: 0.82rem;
     }
     .check-row input[type="checkbox"] { width: 17px; height: 17px; margin: 0; }
-    #tvChartBox { width: 100%; height: 340px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: #0d1117; }
+    .news-item { border-bottom: 1px solid var(--border); padding: 8px 0; font-size: 0.8rem; }
+    .news-item a { color: var(--blue); text-decoration: none; font-weight: 700; }
   </style>
 </head>
 <body>
 
 <header>
   <div class="hdr-top">
-    <div class="brand"><span class="live-dot" id="apiStatusDot"></span> 23/5 Decision Terminal</div>
+    <div class="brand"><span class="dot" id="apiDot"></span> 23/5 Terminal &amp; Wheel</div>
     <div style="display:flex; gap:5px; align-items:center;">
-      <button id="btnDemo" class="active" onclick="setMode('demo')">Demo</button>
-      <button id="btnLocal" onclick="setMode('local')">My Portfolio</button>
+      <button id="btnDemo" onclick="setMode('demo')">Demo</button>
+      <button id="btnLocal" class="active" onclick="setMode('local')">My Portfolio</button>
       <button onclick="switchTab('settings')">⚙️</button>
     </div>
   </div>
   <div class="status-row">
     <span id="sessionPill" class="pill">Syncing 23/5 Clock...</span>
     <span id="pulsePill" class="pill" style="color:var(--blue)">Next 15m Pulse: 15:00</span>
-    <button onclick="fetchAllLiveQuotes(true)" style="padding:3px 8px; font-size:0.7rem;">↻ Refresh Quotes</button>
+    <button onclick="fetchAllLiveQuotes(true)" style="padding:3px 8px; font-size:0.7rem;">↻ Sync Now</button>
   </div>
 </header>
 
 <nav class="tabs">
-  <button class="active" data-tab="terminal" onclick="switchTab('terminal')">Live Terminal &amp; Charts</button>
+  <button class="active" data-tab="terminal" onclick="switchTab('terminal')">Charts &amp; Watchlist</button>
   <button data-tab="wheel" onclick="switchTab('wheel')">100-Lot &amp; QCC Wheel</button>
   <button data-tab="checklist" onclick="switchTab('checklist')">Pre-4PM Orders</button>
   <button data-tab="rules" onclick="switchTab('rules')">Scoring Weights</button>
@@ -152,6 +152,8 @@
 </nav>
 
 <div class="container">
+  <div id="apiDiagnosticBanner" class="warn-box hidden" style="margin-bottom:10px;"></div>
+
   <!-- KPI SUMMARY BAR -->
   <div class="kpi-grid">
     <div class="kpi-box">
@@ -163,35 +165,35 @@
       <span id="kpiRealized" class="kpi-val" style="color:var(--green)">+$0.00</span>
     </div>
     <div class="kpi-box">
-      <span class="kpi-lbl">Data Feed Status</span>
-      <span id="kpiFeed" class="kpi-val" style="font-size:0.8rem; color:var(--blue)">Checking Key...</span>
+      <span class="kpi-lbl">Finnhub Feed</span>
+      <span id="kpiFeed" class="kpi-val" style="font-size:0.78rem;">Checking...</span>
     </div>
   </div>
 
-  <!-- TAB 1: LIVE TERMINAL & CANDLESTICK CHARTS -->
+  <!-- TAB 1: NATIVE CANDLESTICK + PROJECTION TERMINAL -->
   <section id="tab-terminal">
-    <!-- TRADINGVIEW INTERACTIVE CANDLESTICK WIDGET -->
     <div class="card" style="padding:10px;">
       <div class="card-hdr">
         <div>
-          <strong id="activeChartTitle" style="font-size:1rem;">SPY — Live Candlestick &amp; RSI</strong>
-          <span id="activeChartSub" class="sub-tag" style="margin-left:6px;">Tap any stock below to load chart</span>
+          <strong id="chartTitle" style="font-size:0.98rem;">Select or Add a Ticker</strong>
+          <span id="chartSub" class="sub-tag" style="margin-left:4px;">Candles + Forward Cone</span>
         </div>
-        <div style="display:flex; gap:4px;">
-          <button onclick="setTvInterval('15')" id="iv15" class="active" style="padding:4px 8px; font-size:0.72rem;">15m</button>
-          <button onclick="setTvInterval('60')" id="iv60" style="padding:4px 8px; font-size:0.72rem;">1H</button>
-          <button onclick="setTvInterval('D')" id="ivD" style="padding:4px 8px; font-size:0.72rem;">1D</button>
-        </div>
+        <select id="horizonSelect" style="margin:0; padding:4px 8px; width:auto; font-size:0.76rem;" onchange="renderNativeChart()">
+          <option value="5">5-Day Cone</option>
+          <option value="10">10-Day Cone</option>
+          <option value="14">14-Day Cone</option>
+        </select>
       </div>
-      <div id="tvChartBox"></div>
+      <canvas id="terminalCanvas"></canvas>
+      <div id="chartLegend" style="font-size:0.74rem; color:var(--muted); margin-top:8px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;"></div>
     </div>
 
-    <!-- WATCHLIST & 15-MINUTE DECISION MATRIX -->
+    <!-- WATCHLIST & 15-MINUTE DECISION CARDS -->
     <div id="watchlistContainer"></div>
 
-    <!-- ADD / UPDATE ANY TICKER & GEOPOLITICAL PARAMETERS -->
+    <!-- ADD / TUNE TICKER -->
     <div class="card">
-      <div class="card-hdr"><strong>Add / Tune Ticker Parameters (Auto-Fetches Live Quote)</strong></div>
+      <div class="card-hdr"><strong>Add / Tune Any Stock (Live Quote + Geopolitical Scoring)</strong></div>
       <div class="grid-2">
         <div>
           <label>Ticker Symbol</label>
@@ -209,8 +211,8 @@
           <input id="inShares" type="number" step="1" placeholder="0" />
         </div>
         <div>
-          <label>IV Rank (0–100)</label>
-          <input id="inIvr" type="number" min="0" max="100" placeholder="45" />
+          <label>IV Rank (Blank = Auto-Estimate)</label>
+          <input id="inIvr" type="number" min="0" max="100" placeholder="Auto from live range" />
         </div>
         <div>
           <label>Geopolitical / Macro Regime</label>
@@ -240,11 +242,20 @@
           </select>
         </div>
         <div>
-          <label>Manual Price Fallback ($)</label>
-          <input id="inManualPrice" type="number" step="0.01" placeholder="Auto-filled if API active" />
+          <label>Manual Price (Only if no API key)</label>
+          <input id="inManualPrice" type="number" step="0.01" placeholder="Auto-fetched via Finnhub" />
         </div>
       </div>
       <button class="buy-btn" style="width:100%;" onclick="addOrUpdateTicker()">Add Ticker &amp; Fetch Live Quote</button>
+    </div>
+
+    <!-- LIVE FINNHUB COMPANY NEWS -->
+    <div class="card">
+      <div class="card-hdr">
+        <strong id="newsHeader">Live Catalyst &amp; Market News</strong>
+        <span class="sub-tag">Finnhub Feed</span>
+      </div>
+      <div id="newsFeedBox" style="color:var(--muted); font-size:0.8rem;">Select a ticker to load recent headlines.</div>
     </div>
   </section>
 
@@ -380,25 +391,15 @@
   <!-- TAB 6: SETTINGS, API KEY & BACKUP -->
   <section id="tab-settings" class="hidden">
     <div class="card">
-      <div class="card-hdr"><strong>Live Market Data API Key (Stored Privately in Browser)</strong></div>
-      <p style="font-size:0.78rem; color:var(--muted); margin-top:0;">
-        Your Finnhub key stays strictly inside your phone's local storage and automatically refreshes quotes every 15 minutes.
-      </p>
+      <div class="card-hdr"><strong>Finnhub Live API Key (Stored Privately in Browser)</strong></div>
       <label>Provider</label>
       <select id="apiProvider">
         <option value="finnhub">Finnhub API (Live 15-Min Auto-Refresh)</option>
         <option value="manual">Manual Price Entry Only</option>
       </select>
       <label>Finnhub API Key</label>
-      <input id="apiKeyInput" type="password" placeholder="Paste Finnhub API key..." />
-      <button class="buy-btn" onclick="saveApiKey()">Save Key &amp; Fetch Live Quotes Now</button>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr"><strong>GitHub Free-Tier Budget (0 / 2,000 Min Used)</strong></div>
-      <p style="font-size:0.78rem; color:var(--muted); margin:0;">
-        Because live quotes are fetched directly by your browser every 15 minutes, this app uses <strong>0 GitHub Actions compute minutes</strong>—staying 100% free forever.
-      </p>
+      <input id="apiKeyInput" type="text" placeholder="Paste Finnhub API key..." />
+      <button class="buy-btn" onclick="saveApiKey()">Save Key &amp; Test Live Connection</button>
     </div>
 
     <div class="card">
@@ -413,13 +414,12 @@
   </section>
 </div>
 
-<script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
 <script>
   const DEMO_STATE = {
     positions: [
-      { ticker: "SPY", account: "IRA", category: "Tech / AI", price: 588.20, prevClose: 585.85, high: 589.50, low: 584.90, shares: 100, ivr: 34, geo: "stable", catalyst: "neutral", lastUpdated: "Live Demo" },
-      { ticker: "AAPL", account: "TAXABLE", category: "Tech / AI", price: 229.50, prevClose: 232.05, high: 231.80, low: 228.10, shares: 65, ivr: 52, geo: "export_tariff", catalyst: "clean_beat", lastUpdated: "Live Demo" },
-      { ticker: "KO", account: "IRA", category: "Affordable 100-Lot", price: 62.80, prevClose: 62.65, high: 63.10, low: 62.40, shares: 80, ivr: 29, geo: "tailwind", catalyst: "neutral", lastUpdated: "Live Demo" }
+      { ticker: "SPY", account: "IRA", category: "Tech / AI", price: 588.20, prevClose: 585.85, high: 589.50, low: 584.90, shares: 100, ivr: 34, autoIvr: false, geo: "stable", catalyst: "neutral", lastUpdated: "Demo" },
+      { ticker: "AAPL", account: "TAXABLE", category: "Tech / AI", price: 229.50, prevClose: 232.05, high: 231.80, low: 228.10, shares: 65, ivr: 52, autoIvr: false, geo: "export_tariff", catalyst: "clean_beat", lastUpdated: "Demo" },
+      { ticker: "KO", account: "IRA", category: "Affordable 100-Lot", price: 62.80, prevClose: 62.65, high: 63.10, low: 62.40, shares: 80, ivr: 29, autoIvr: false, geo: "tailwind", catalyst: "neutral", lastUpdated: "Demo" }
     ],
     options: [
       { ticker: "SPY", account: "IRA", type: "CC", strike: 596, dte: 12, prem: 2.35, liquidity: "tight", buffer: 3.5 },
@@ -433,41 +433,34 @@
     weights: { mom: 30, vol: 25, geo: 25, cat: 20 }
   };
 
-  let currentMode = "demo";
-  let appState = JSON.parse(JSON.stringify(DEMO_STATE));
-  let selectedTicker = "SPY";
-  let tvInterval = "15";
-  let pulseSecondsRemaining = 900; // 15 minutes = 900 seconds
+  let currentMode = "local";
+  let appState = { positions: [], options: [], ledger: [], customTasks: [], weights: { mom: 30, vol: 25, geo: 25, cat: 20 } };
+  let selectedTicker = "";
+  let pulseSecondsRemaining = 900;
 
-  // Load saved API key from browser localStorage
   function getSavedApiKey() {
     return (localStorage.getItem("sp235_api_key") || "").trim();
   }
 
-  function initSettingsFields() {
-    const k = getSavedApiKey();
-    const p = localStorage.getItem("sp235_api_provider") || "finnhub";
-    document.getElementById("apiKeyInput").value = k;
-    document.getElementById("apiProvider").value = p;
-    updateFeedBadge();
-  }
-
-  function updateFeedBadge() {
-    const k = getSavedApiKey();
-    const feedEl = document.getElementById("kpiFeed");
-    const dot = document.getElementById("apiStatusDot");
-    if (k) {
-      feedEl.textContent = "Finnhub Live (15m)";
-      feedEl.style.color = "var(--green)";
-      dot.style.background = "var(--green)";
-    } else {
-      feedEl.textContent = "Demo / Manual Mode";
-      feedEl.style.color = "var(--yellow)";
-      dot.style.background = "var(--yellow)";
+  function showDiagnostic(msg, isError = true) {
+    const box = document.getElementById("apiDiagnosticBanner");
+    if (!msg) {
+      box.classList.add("hidden");
+      return;
     }
+    box.className = isError ? "alert-box" : "warn-box";
+    box.style.marginBottom = "10px";
+    box.innerHTML = msg;
+    box.classList.remove("hidden");
   }
 
-  // Exact 23/5 Exchange Clock (Sun 9:00 PM ET - Fri 8:00 PM ET)
+  function estimateIvrFromRange(q) {
+    if (!q || !q.price || q.price <= 0) return 45;
+    const spreadPct = Math.abs((q.high - q.low) / q.price) * 100;
+    const gapPct = Math.abs((q.price - q.prevClose) / (q.prevClose || q.price)) * 100;
+    return Math.max(15, Math.min(92, Math.round(22 + spreadPct * 12 + gapPct * 6)));
+  }
+
   function updateSessionClock() {
     const now = new Date();
     const et = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
@@ -488,7 +481,7 @@
       pill.textContent = "Pre-Market (4:00–9:30 ET)";
       pill.style.color = "#f5a623";
     } else if (mins >= 960 && mins < 1200) {
-      pill.textContent = "Post-Market (4:00–8:00 ET)";
+      pill.textContent = "Post-Market (4:00–8:00 PM ET)";
       pill.style.color = "#a371f7";
     } else {
       pill.textContent = "23/5 Night (9 PM–4 AM ET)";
@@ -496,7 +489,6 @@
     }
   }
 
-  // 15-Minute Auto-Pulse Countdown
   setInterval(() => {
     pulseSecondsRemaining--;
     if (pulseSecondsRemaining <= 0) {
@@ -505,42 +497,134 @@
     }
     const m = String(Math.floor(pulseSecondsRemaining / 60)).padStart(2, "0");
     const s = String(pulseSecondsRemaining % 60).padStart(2, "0");
-    document.getElementById("pulsePill").textContent = `Next 15m Pulse: ${m}:${s}`; }, 1000);  // Fetch Live Quote from Finnhub async function fetchFinnhubQuote(ticker, apiKey) { try { const resp = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(apiKey)}`); if (!resp.ok) return null; const data = await resp.json(); if (data && data.c && data.c > 0) { return { price: data.c, prevClose: data.pc \vert{}\vert{} data.c, high: data.h \vert{}\vert{} data.c, low: data.l \vert{}\vert{} data.c }; } } catch (e) { console.warn("Quote fetch error for", ticker, e); } return null; }  async function fetchAllLiveQuotes(manualTrigger = false) { const apiKey = getSavedApiKey(); if (!apiKey) { if (manualTrigger) alert("Add your free Finnhub API key in Settings (⚙️) to pull live market quotes automatically."); return; } pulseSecondsRemaining = 900; const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }); let updatedCount = 0;  for (let pos of appState.positions) { const q = await fetchFinnhubQuote(pos.ticker, apiKey); if (q) { pos.price = q.price; pos.prevClose = q.prevClose; pos.high = q.high; pos.low = q.low; pos.lastUpdated = nowTime; updatedCount++; } } if (updatedCount > 0) { persistLocal(); renderAll(); } }  // Load TradingView Candlestick Chart function loadTradingViewChart(ticker) { selectedTicker = ticker; document.getElementById("activeChartTitle").textContent = `${ticker} — Live Candlestick & RSI`;
-    const box = document.getElementById("tvChartBox");
-    box.innerHTML = "";
-    if (typeof TradingView !== "undefined") {
-      new TradingView.widget({
-        autosize: true,
-        symbol: ticker,
-        interval: tvInterval,
-        timezone: "America/New_York",
-        theme: "dark",
-        style: "1",
-        locale: "en",
-        toolbar_bg: "#121720",
-        enable_publishing: false,
-        hide_top_toolbar: true,
-        hide_legend: false,
-        save_image: false,
-        studies: ["RSI@tv-basicstudies"],
-        container_id: "tvChartBox"
-      });
-    } else {
-      box.innerHTML = `<div style="padding:20px; color:var(--muted);">Loading live chart for ${ticker}...</div>`;
+    document.getElementById("pulsePill").textContent = `Next 15m Pulse: ${m}:${s}`;
+  }, 1000);
+
+  async function fetchFinnhubQuote(ticker, apiKey) {
+    try {
+      const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(ticker)}&token=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(url);
+      if (resp.status === 401 || resp.status === 403) {
+        return { error: "Invalid Finnhub API key (401/403). Open ⚙️ Settings and verify there are no extra spaces." };
+      }
+      if (resp.status === 429) {
+        return { error: "Finnhub rate limit reached (429). Wait 60 seconds and tap Sync Now." };
+      }
+      if (!resp.ok) {
+        return { error: `Finnhub HTTP ${resp.status} error.` };
+      }
+      const data = await resp.json();
+      if (data && typeof data.c === "number" && data.c > 0) {
+        return {
+          price: data.c,
+          prevClose: data.pc || data.c,
+          high: data.h || data.c,
+          low: data.l || data.c,
+          open: data.o || data.pc || data.c
+        };
+      }
+      return { error: `No quote returned for "${ticker}". Check the ticker symbol.` };
+    } catch (e) {
+      return { error: "Network block or offline while contacting Finnhub." };
     }
-    renderWatchlist();
   }
 
-  function setTvInterval(iv) {
-    tvInterval = iv;
-    ["15", "60", "D"].forEach(id => {
-      document.getElementById("iv" + id).classList.toggle("active", id === iv);
-    });
-    loadTradingViewChart(selectedTicker);
+  async function fetchFinnhubNews(ticker) {
+    const apiKey = getSavedApiKey();
+    const box = document.getElementById("newsFeedBox");
+    document.getElementById("newsHeader").textContent = `${ticker} — Recent News & Catalysts`;
+    if (!apiKey || !ticker) {
+      box.innerHTML = "Save your Finnhub key in ⚙️ Settings and select a ticker to stream live company headlines.";
+      return;
+    }
+    try {
+      const to = new Date().toISOString().split("T")[0];
+      const from = new Date(Date.now() - 7 * 86400000).toISOString().split("T")[0];
+      const resp = await fetch(`https://finnhub.io/api/v1/company-news?symbol=${encodeURIComponent(ticker)}&from=${from}&to=${to}&token=${encodeURIComponent(apiKey)}`);
+      const items = await resp.json();
+      if (Array.isArray(items) && items.length > 0) {
+        box.innerHTML = items.slice(0, 4).map(n => `
+          <div class="news-item">
+            <a href="${n.url}" target="_blank" rel="noopener">${n.headline}</a>
+            <div style="color:var(--muted); font-size:0.7rem; margin-top:2px;">${n.source} • ${new Date(n.datetime * 1000).toLocaleDateString()}</div>
+          </div>
+        `).join("");
+      } else {
+        box.innerHTML = `No recent headlines returned for ${ticker}.`;
+      }
+    } catch {
+      box.innerHTML = "Unable to load news feed right now.";
+    }
+  }
+
+  async function fetchAllLiveQuotes(manualTrigger = false) {
+    const apiKey = getSavedApiKey();
+    const feedEl = document.getElementById("kpiFeed");
+    const dot = document.getElementById("apiDot");
+
+    if (!apiKey) {
+      feedEl.textContent = "No API Key Saved";
+      feedEl.style.color = "var(--yellow)";
+      dot.style.background = "var(--yellow)";
+      if (manualTrigger) showDiagnostic("No Finnhub API key found in browser storage. Tap <strong>⚙️</strong> at the top right, paste your key, and tap Save.", false);
+      return;
+    }
+
+    feedEl.textContent = "Syncing...";
+    pulseSecondsRemaining = 900;
+
+    if (appState.positions.length === 0) {
+      const test = await fetchFinnhubQuote("SPY", apiKey);
+      if (test.error) {
+        feedEl.textContent = "Key Error";
+        feedEl.style.color = "var(--red)";
+        dot.style.background = "var(--red)";
+        showDiagnostic(test.error, true);
+      } else {
+        feedEl.textContent = "Connected (Ready)";
+        feedEl.style.color = "var(--green)";
+        dot.style.background = "var(--green)";
+        showDiagnostic("<strong>Finnhub Connected!</strong> Type any ticker symbol in the form below to fetch live prices and chart projections.", false);
+      }
+      return;
+    }
+
+    const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    let lastErr = "";
+
+    for (let pos of appState.positions) {
+      const q = await fetchFinnhubQuote(pos.ticker, apiKey);
+      if (q && !q.error) {
+        pos.price = q.price;
+        pos.prevClose = q.prevClose;
+        pos.high = q.high;
+        pos.low = q.low;
+        pos.open = q.open;
+        if (pos.autoIvr) pos.ivr = estimateIvrFromRange(q);
+        pos.lastUpdated = nowTime;
+      } else if (q && q.error) {
+        lastErr = q.error;
+      }
+    }
+
+    if (lastErr) {
+      feedEl.textContent = "Sync Warning";
+      feedEl.style.color = "var(--red)";
+      dot.style.background = "var(--red)";
+      showDiagnostic(lastErr, true);
+    } else {
+      feedEl.textContent = `Live (${nowTime})`;
+      feedEl.style.color = "var(--green)";
+      dot.style.background = "var(--green)";
+      showDiagnostic(null);
+    }
+
+    persistLocal();
+    renderAll();
   }
 
   function loadLocalState() {
-    const raw = localStorage.getItem("sp235_v3_private");
+    const raw = localStorage.getItem("sp235_v4_private");
     if (raw) {
       appState = JSON.parse(raw);
     } else {
@@ -550,7 +634,7 @@
 
   function persistLocal() {
     if (currentMode === "local") {
-      localStorage.setItem("sp235_v3_private", JSON.stringify(appState));
+      localStorage.setItem("sp235_v4_private", JSON.stringify(appState));
     }
   }
 
@@ -560,16 +644,16 @@
     document.getElementById("btnLocal").classList.toggle("active", mode === "local");
     if (mode === "demo") {
       appState = JSON.parse(JSON.stringify(DEMO_STATE));
+      showDiagnostic("<strong>Demo Mode:</strong> Showing sample stocks. Tap <strong>My Portfolio</strong> at the top to use your private watchlist &amp; live Finnhub key.", false);
     } else {
       loadLocalState();
+      showDiagnostic(null);
     }
-    if (appState.positions.length > 0) {
-      selectedTicker = appState.positions[0].ticker;
-    }
+    selectedTicker = appState.positions.length > 0 ? appState.positions[0].ticker : "";
     syncWeightSliders();
     renderAll();
     fetchAllLiveQuotes(false);
-    loadTradingViewChart(selectedTicker);
+    if (selectedTicker) fetchFinnhubNews(selectedTicker);
   }
 
   function switchTab(tabName) {
@@ -578,6 +662,7 @@
     document.querySelectorAll("nav.tabs button").forEach(b => {
       b.classList.toggle("active", b.dataset.tab === tabName);
     });
+    if (tabName === "terminal") renderNativeChart();
   }
 
   function computeDecisionMatrix(pos) {
@@ -625,257 +710,21 @@
       sigClass = "sig-buy";
     }
 
-    return { gapPct, bullProb, baseProb, bearProb, shockProb, signal, sigClass };
+    return { gapPct, bullComposite, bullProb, baseProb, bearProb, shockProb, signal, sigClass };
   }
 
-  async function addOrUpdateTicker() {
-    const ticker = document.getElementById("inTicker").value.trim().toUpperCase();
-    if (!ticker) return alert("Enter a ticker symbol.");
+  function renderNativeChart() {
+    const canvas = document.getElementById("terminalCanvas");
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(320, rect.width || 840);
+    const H = 255;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
 
-    let price = parseFloat(document.getElementById("inManualPrice").value) || 0;
-    let prevClose = price;
-    let high = price;
-    let low = price;
-    let lastUpdated = "Manual";
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
 
-    const apiKey = getSavedApiKey();
-    if (apiKey) {
-      const q = await fetchFinnhubQuote(ticker, apiKey);
-      if (q) {
-        price = q.price;
-        prevClose = q.prevClose;
-        high = q.high;
-        low = q.low;
-        lastUpdated = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      }
-    }
-    if (price <= 0) return alert("Enter a manual price or save a Finnhub API key in Settings.");
-
-    const item = {
-      ticker,
-      account: document.getElementById("inAccount").value,
-      category: document.getElementById("inCategory").value,
-      price,
-      prevClose,
-      high,
-      low,
-      shares: parseInt(document.getElementById("inShares").value) || 0,
-      ivr: parseInt(document.getElementById("inIvr").value) || 45,
-      geo: document.getElementById("inGeo").value,
-      catalyst: document.getElementById("inCatalyst").value,
-      lastUpdated
-    };
-
-    const idx = appState.positions.findIndex(p => p.ticker === ticker);
-    if (idx >= 0) appState.positions[idx] = item;
-    else appState.positions.push(item);
-
-    persistLocal();
-    renderAll();
-    loadTradingViewChart(ticker);
-  }
-
-  function deletePosition(ticker, event) {
-    event.stopPropagation();
-    appState.positions = appState.positions.filter(p => p.ticker !== ticker);
-    persistLocal();
-    renderAll();
-  }
-
-  function renderWatchlist() {
-    const list = document.getElementById("watchlistContainer");
-    list.innerHTML = appState.positions.length === 0
-      ? `<div class="card" style="color:var(--muted)">No tickers in your portfolio yet. Add any stock below to stream live quotes and candlestick charts.</div>`
-      : "";
-
-    let totalEquity = 0;
-    appState.positions.forEach(pos => {
-      totalEquity += pos.price * pos.shares;
-      const sc = computeDecisionMatrix(pos);
-      const isUp = sc.gapPct >= 0;
-      const rangeSpan = (pos.high - pos.low) || 1;
-      const dotPct = Math.max(4, Math.min(96, ((pos.price - pos.low) / rangeSpan) * 100));
-
-      list.innerHTML += `
-        <div class="watch-row ${pos.ticker === selectedTicker ? "selected" : ""}" onclick="loadTradingViewChart('${pos.ticker}')">
-          <div class="row-top">
-            <div>
-              <span class="sym">${pos.ticker}</span>
-              <span class="sub-tag">${pos.account}</span>
-              <span class="sub-tag">${pos.shares} sh</span> </div> <div class="price-col"> <div class="live-px">$${pos.price.toFixed(2)}</div>
-              <span class="chg-pill ${isUp ? "up" : "dn"}">${isUp ? "+" : ""}${sc.gapPct.toFixed(2)}\%</span> </div> </div>            <div class="range-wrap"> <div class="range-labels"> <span>Low $${pos.low.toFixed(2)}</span>
-              <span>Updated ${pos.lastUpdated}</span> <span>High $${pos.high.toFixed(2)}</span>
-            </div>
-            <div class="range-track">
-              <div class="range-dot" style="left:${dotPct}%;"></div>
-            </div>
-          </div>
-
-          <div class="grid-4">
-            <div class="mini-stat"><span>Base</span><strong style="color:var(--blue)">${sc.baseProb}%</strong></div>
-            <div class="mini-stat"><span>Bull</span><strong style="color:var(--green)">${sc.bullProb}%</strong></div>
-            <div class="mini-stat"><span>Pullback</span><strong style="color:var(--yellow)">${sc.bearProb}%</strong></div>
-            <div class="mini-stat"><span>Shock</span><strong style="color:var(--red)">${sc.shockProb}%</strong></div>
-          </div>
-
-          <div class="row-bottom">
-            <span class="sig-pill ${sc.sigClass}">${sc.signal}</span>
-            <button class="danger" onclick="deletePosition('${pos.ticker}', event)">Remove</button>
-          </div>
-        </div>
-      `;
-    });
-
-    document.getElementById("kpiEquity").textContent = "$" + totalEquity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function saveOption() {
-    const ticker = document.getElementById("optTicker").value.trim().toUpperCase();
-    const strike = parseFloat(document.getElementById("optStrike").value);
-    if (!ticker || isNaN(strike)) return alert("Enter ticker and strike price.");
-
-    appState.options.push({
-      ticker,
-      account: document.getElementById("optAccount").value,
-      type: document.getElementById("optType").value,
-      strike,
-      dte: parseInt(document.getElementById("optDte").value) || 14,
-      prem: parseFloat(document.getElementById("optPrem").value) || 0,
-      liquidity: document.getElementById("optLiquidity").value,
-      buffer: parseFloat(document.getElementById("optBuffer").value) || 3.5
-    });
-    persistLocal();
-    renderAll();
-  }
-
-  function deleteOption(idx) {
-    appState.options.splice(idx, 1);
-    persistLocal();
-    renderAll();
-  }
-
-  function saveLedger() {
-    const ticker = document.getElementById("ledTicker").value.trim().toUpperCase();
-    const pnl = parseFloat(document.getElementById("ledPnl").value);
-    if (!ticker || isNaN(pnl)) return alert("Enter ticker and net P&L.");
-
-    appState.ledger.unshift({
-      ticker,
-      action: document.getElementById("ledAction").value,
-      pnl,
-      note: document.getElementById("ledNote").value.trim(),
-      date: new Date().toLocaleDateString()
-    });
-    persistLocal();
-    renderAll();
-  }
-
-  function addCustomTask() {
-    const txt = document.getElementById("customTaskInput").value.trim();
-    if (!txt) return;
-    if (!appState.customTasks) appState.customTasks = [];
-    appState.customTasks.push({ text: txt, done: false });
-    document.getElementById("customTaskInput").value = "";
-    persistLocal();
-    renderAll();
-  }
-
-  function toggleCustomTask(i) {
-    appState.customTasks[i].done = !appState.customTasks[i].done;
-    persistLocal();
-    renderAll();
-  }
-
-  function updateWeights() {
-    document.getElementById("wMomVal").textContent = document.getElementById("wMom").value;
-    document.getElementById("wVolVal").textContent = document.getElementById("wVol").value;
-    document.getElementById("wGeoVal").textContent = document.getElementById("wGeo").value;
-    document.getElementById("wCatVal").textContent = document.getElementById("wCat").value;
-  }
-
-  function syncWeightSliders() {
-    const w = appState.weights;
-    document.getElementById("wMom").value = w.mom;
-    document.getElementById("wVol").value = w.vol;
-    document.getElementById("wGeo").value = w.geo;
-    document.getElementById("wCat").value = w.cat;
-    updateWeights();
-  }
-
-  function saveWeights() {
-    appState.weights = {
-      mom: parseInt(document.getElementById("wMom").value),
-      vol: parseInt(document.getElementById("wVol").value),
-      geo: parseInt(document.getElementById("wGeo").value),
-      cat: parseInt(document.getElementById("wCat").value)
-    };
-    persistLocal();
-    renderAll();
-    alert("Scoring engine weights saved.");
-  }
-
-  function renderAll() {
-    renderWatchlist();
-
-    // 100-Share Block Builders
-    const blockList = document.getElementById("blockProgressList");
-    blockList.innerHTML = "";
-    appState.positions.forEach(pos => {
-      const mod = pos.shares % 100;
-      const lots = Math.floor(pos.shares / 100);
-      const needed = mod === 0 && pos.shares > 0 ? 0 : 100 - mod;
-      const pct = needed === 0 ? 100 : mod;
-      const estCost = (needed * pos.price).toFixed(2);
-      blockList.innerHTML += `
-        <div class="card">
-          <div class="card-hdr">
-            <strong>${pos.ticker} —${lots} Active 100-Lot(s)</strong>
-            <span class="sub-tag">${needed === 0 ? "Covered Call Ready" : needed + " sh needed ($" + estCost + ")"}</span>
-          </div>
-          <div class="prob-bar-bg">
-            <div class="prob-bar-fill" style="width:${pct}%;"></div>
-          </div>
-        </div>
-      `;
-    });
-
-    // Active Options & Guardrails
-    const optList = document.getElementById("optionsList");
-    optList.innerHTML = appState.options.length === 0
-      ? `<div class="card" style="color:var(--muted)">No active option contracts logged.</div>`
-      : "";
-    const autoChecklist = document.getElementById("autoChecklist");
-    autoChecklist.innerHTML = "";
-
-    appState.options.forEach((opt, i) => {
-      const pos = appState.positions.find(p => p.ticker === opt.ticker);
-      let warnings = "";
-
-      if (opt.account === "TAXABLE" && opt.type === "CC") {
-        if (opt.dte <= 30) {
-          warnings += `<div class="alert-box">⚠️ <strong>Taxable QCC Rule Alert:</strong> ${opt.ticker} Covered Call has${opt.dte} DTE. Taxable Qualified Covered Calls require <strong>&gt; 30 DTE</strong> and OTM strike.</div>`;
-        }
-        if (pos && opt.strike <= pos.price) {
-          warnings += `<div class="alert-box">⚠️ <strong>In-The-Money Taxable Call:</strong> Strike ($${opt.strike}) is not OTM vs$${pos.price.toFixed(2)}.</div>`;
-        }
-      }
-
-      if (opt.liquidity === "wide") {
-        warnings += `<div class="warn-box">⚠️ <strong>Wide Bid/Ask Liquidity:</strong> Use strict limit orders only on ${opt.ticker}.</div>`;
-      }
-
-      if (pos && opt.type === "CC") {
-        const distPct = ((opt.strike - pos.price) / pos.price) * 100;
-        if (distPct <= opt.buffer) {
-          warnings += `<div class="alert-box">🛡️ <strong>Share-Preservation Alert:</strong> ${opt.ticker} ($${pos.price.toFixed(2)}) is within ${distPct.toFixed(1)}\% of your$${opt.strike} strike. Evaluate rolling up/out before 4:00 PM ET.</div>`;
-          autoChecklist.innerHTML += `<div class="check-row"><input type="checkbox" /><span><strong>Roll/Defend ${opt.ticker}$${opt.strike} CC:</strong> Price within${distPct.toFixed(1)}% buffer—check net credit rollover before 4:00 PM ET.</span></div>`;
-        }
-      }
-
-      const btcTarget = (opt.prem * 0.30).toFixed(2);
-      autoChecklist.innerHTML += `<div class="check-row"><input type="checkbox" /><span><strong>BTC Limit Check (${opt.ticker}$${opt.strike} ${opt.type}):</strong> Set GTC Buy-to-Close limit around <strong>$${btcTarget}</strong> (70% profit capture).</span></div>`;
-
-      optList.innerHTML += `
-        <div class="card">
-          <div class="card-hdr">
-            <strong>
+    const pos = appState.positions.find(p => p.ticker === selectedTicker) || appState.positions
