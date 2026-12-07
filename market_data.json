@@ -1,0 +1,22 @@
+{
+  "updated_utc": "2026-12-07T00:58:03.558978+00:00",
+  "session": "23_5_ACTIVE",
+  "api_connected": false,
+  "quotes": {
+    "NVDA": {
+      "ticker": "NVDA",
+      "price": null,
+      "source": "local_placeholder"
+    },
+    "NXPI": {
+      "ticker": "NXPI",
+      "price": null,
+      "source": "local_placeholder"
+    },
+    "FTEC": {
+      "ticker": "FTEC",
+      "price": null,
+      "source": "local_placeholder"
+    }
+  }
+}

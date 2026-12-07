@@ -1,0 +1,23 @@
+[
+  {
+    "ticker": "NVDA",
+    "shares": 50,
+    "wheel_contracts": 0,
+    "action": "BUILD_LOT (50 shares needed)",
+    "note": "Accumulate toward 100-share lot or sell cash-secured put if capital permits."
+  },
+  {
+    "ticker": "NXPI",
+    "shares": 100,
+    "wheel_contracts": 1,
+    "action": "WHEEL_READY (1 contract)",
+    "note": "Eligible for covered calls above cost basis."
+  },
+  {
+    "ticker": "FTEC",
+    "shares": 400,
+    "wheel_contracts": 4,
+    "action": "WHEEL_READY (4 contracts)",
+    "note": "Eligible for covered calls above cost basis."
+  }
+]
